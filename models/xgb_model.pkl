@@ -1,0 +1,39 @@
+import pandas as pd
+import numpy as np
+import pickle
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_squared_error
+from xgboost import XGBRegressor
+import os
+
+# Load Dataset
+df = pd.read_csv("data/solar_dataset.csv", parse_dates=['DATE_TIME'])
+df.fillna(method='ffill', inplace=True)
+
+# Feature Engineering
+df['hour'] = df['DATE_TIME'].dt.hour
+df['day'] = df['DATE_TIME'].dt.day
+df['month'] = df['DATE_TIME'].dt.month
+
+# Define Features and Target
+X = df[['GHI', 'Temperature', 'WindSpeed', 'hour', 'day', 'month']]
+y = df['SolarPower']
+
+# Train-Test Split
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+# Train Model
+model = XGBRegressor(n_estimators=100, learning_rate=0.1, max_depth=5, random_state=42)
+model.fit(X_train, y_train)
+
+# Evaluate
+y_pred = model.predict(X_test)
+rmse = mean_squared_error(y_test, y_pred, squared=False)
+print(f"✅ Model Trained. RMSE: {rmse:.2f}")
+
+# Save Model
+os.makedirs("models", exist_ok=True)
+with open("models/xgb_model.pkl", "wb") as f:
+    pickle.dump(model, f)
+
+print("✅ Model saved to models/xgb_model.pkl")
